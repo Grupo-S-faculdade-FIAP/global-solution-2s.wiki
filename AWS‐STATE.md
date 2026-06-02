@@ -29,7 +29,7 @@
 | Tabela | Partition Key | Sort Key | Uso |
 |---|---|---|---|
 | `iot` | `device_id` (S) | `timestamp` (S) | Leituras de sensor do ESP32 |
-| `alerts` | `alert_type` (S) | `timestamp` (S) | Histórico de alertas de queimada/chuva |
+| `alerts` | `alert_type` (S) | `timestamp` (S) | Histórico de alertas de chuva |
 
 Ambas em `PAY_PER_REQUEST` (sem capacidade provisionada).
 
@@ -37,7 +37,7 @@ Ambas em `PAY_PER_REQUEST` (sem capacidade provisionada).
 | Campo | Valor |
 |---|---|
 | Topic ARN | `arn:aws:sns:us-east-1:544785076353:rain-alerts` |
-| Subscription | `efr4nca03@gmail.com` — **pendente de confirmação** (Enzo precisa clicar no e-mail) |
+| Subscription | `efr4nca03@gmail.com`|
 
 ### Lambda
 | Campo | Valor |

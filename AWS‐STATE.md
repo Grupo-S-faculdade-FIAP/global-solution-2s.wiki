@@ -1,6 +1,6 @@
 # AWS State — GS2
 
-> Atualizado em 2026-06-01. Leia este arquivo antes de qualquer tarefa que envolva infra AWS ou deploy.
+> Gerado em 2026-06-01. Leia este arquivo antes de qualquer tarefa que envolva infra AWS ou deploy.
 
 ---
 
@@ -29,7 +29,7 @@
 | Tabela | Partition Key | Sort Key | Uso |
 |---|---|---|---|
 | `iot` | `device_id` (S) | `timestamp` (S) | Leituras de sensor do ESP32 |
-| `alerts` | `alert_type` (S) | `timestamp` (S) | Histórico de alertas de chuva |
+| `alerts` | `alert_type` (S) | `timestamp` (S) | Histórico de alertas de queimada/chuva |
 
 Ambas em `PAY_PER_REQUEST` (sem capacidade provisionada).
 
@@ -37,7 +37,7 @@ Ambas em `PAY_PER_REQUEST` (sem capacidade provisionada).
 | Campo | Valor |
 |---|---|
 | Topic ARN | `arn:aws:sns:us-east-1:544785076353:rain-alerts` |
-| Subscription | `efr4nca03@gmail.com`|
+| Subscription | `efr4nca03@gmail.com` — **pendente de confirmação** (Enzo precisa clicar no e-mail) |
 
 ### Lambda
 | Campo | Valor |
@@ -77,24 +77,17 @@ curl https://qqnjq8qsmh.execute-api.us-east-1.amazonaws.com/health
 ### EC2
 | Campo | Valor |
 |---|---|
-| Instance ID | `i-094ea88d84e7bcfaa` |
-| Nome | `gs2-windows` |
-| Tipo | `t3.micro` |
-| SO | **Windows Server** |
-| AMI | `ami-06d4892cdcf1d2cf7` (Windows Server, us-east-1) |
-| IP público | `3.88.224.106` |
-| Key pair | `gs2-key` — salvo em `C:\Users\lucas\.ssh\gs2-key.pem` (usada para obter senha do Administrator) |
-| Security Group | `gs2-ec2-sg` (`sg-0eaf1b87b12478f57`) — RDP (3389) liberado para `131.196.78.106/32` |
-| IAM Profile | `gs2-ec2-profile` → role `gs2-ec2-role` com `gs2-policy` |
-| Uso | Captura de tela do Windy via browser + cron de screenshots para S3 |
-| Public DNS | `ec2-3-88-224-106.compute-1.amazonaws.com`
-| Username | `Administrator`
-| Password | `WXTLRBkw.;6Tpz=wT2wC7E*Ud*408VlT`
+| Instance ID | `i-0c405b7fe8dada6ad` |
+| Nome | `gs2-capture` |
+| Tipo | `t3.micro` (free tier) |
+| AMI | `ami-0c8145354c9d77bfe` (Windows_Server-2025-English-Full-Base-2026.05.13, sa-east-1a) |
+| IP público | `18.230.92.214` |
+| Key pair | `gs2-key` |
+| Public DNS | `ec2-18-230-92-214.sa-east-1.compute.amazonaws.com` |
+| Username  | `Administrator` |
+| Password | `z7!E*?4;?ldt6w-AS*lC5YYC(6KeB.2A` |
+| Uso | Cron job que captura imagens de satélite e faz upload para S3 |
 
-Conexão RDP (Área de Trabalho Remota):
-- **Computador:** `3.88.224.106`
-- **Usuário:** `Administrator`
-- **Senha:** obtida via AWS Console → EC2 → `i-094ea88d84e7bcfaa` → Actions → Security → Get Windows password → upload da `gs2-key.pem`
 
 ### S3 Trigger
 Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara automaticamente a Lambda `gs2-api`.
@@ -130,7 +123,7 @@ Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara
 |---|---|
 | Enzo | Confirmar e-mail do SNS em `efr4nca03@gmail.com` |
 | Qualquer um | Remover `AdministratorAccess` do `gs2-dev` no IAM console após validar tudo |
-| Lucas | Conectar via RDP na EC2 Windows (`3.88.224.106`), instalar Python/Chrome, configurar script de captura do Windy |
+| Enzo | SSH na EC2, instalar Python/git, criar `src/scripts/capture_satellite.py` e configurar cron |
 | Carol | Implementar `POST /cv/detect/fire` com YOLO (`src/app/routers/cv.py`) |
 | Carol | Implementar `POST /ml/predict/agricultural-risk` (`src/app/routers/ml.py`) |
 | Rodrigo | Implementar `POST /iot/readings` e `GET /iot/readings/latest` com boto3/DynamoDB (`src/app/routers/iot.py`) |

@@ -1,6 +1,6 @@
 # AWS State — GS2
 
-> Gerado em 2026-06-01. Leia este arquivo antes de qualquer tarefa que envolva infra AWS ou deploy.
+> Atualizado em 2026-06-01. Leia este arquivo antes de qualquer tarefa que envolva infra AWS ou deploy.
 
 ---
 
@@ -77,20 +77,24 @@ curl https://qqnjq8qsmh.execute-api.us-east-1.amazonaws.com/health
 ### EC2
 | Campo | Valor |
 |---|---|
-| Instance ID | `i-04dff5ab7b822cb7c` |
-| Nome | `gs2-capture` |
-| Tipo | `t2.micro` (free tier) |
-| AMI | `ami-0c02fb55956c7d316` (Amazon Linux 2023, us-east-1) |
-| IP público | `3.80.235.23` |
-| Key pair | `gs2-key` — salvo em `C:\Users\lucas\.ssh\gs2-key.pem` |
-| Security Group | `gs2-ec2-sg` (`sg-0eaf1b87b12478f57`) — SSH liberado só para `131.196.78.106/32` |
+| Instance ID | `i-094ea88d84e7bcfaa` |
+| Nome | `gs2-windows` |
+| Tipo | `t3.micro` |
+| SO | **Windows Server** |
+| AMI | `ami-06d4892cdcf1d2cf7` (Windows Server, us-east-1) |
+| IP público | `3.88.224.106` |
+| Key pair | `gs2-key` — salvo em `C:\Users\lucas\.ssh\gs2-key.pem` (usada para obter senha do Administrator) |
+| Security Group | `gs2-ec2-sg` (`sg-0eaf1b87b12478f57`) — RDP (3389) liberado para `131.196.78.106/32` |
 | IAM Profile | `gs2-ec2-profile` → role `gs2-ec2-role` com `gs2-policy` |
-| Uso | Cron job que captura imagens de satélite e faz upload para S3 |
+| Uso | Captura de tela do Windy via browser + cron de screenshots para S3 |
+| Public DNS | `ec2-3-88-224-106.compute-1.amazonaws.com`
+| Username | `Administrator`
+| Password | `WXTLRBkw.;6Tpz=wT2wC7E*Ud*408VlT`
 
-Conexão SSH:
-```bash
-ssh -i ~/.ssh/gs2-key.pem ec2-user@3.80.235.23
-```
+Conexão RDP (Área de Trabalho Remota):
+- **Computador:** `3.88.224.106`
+- **Usuário:** `Administrator`
+- **Senha:** obtida via AWS Console → EC2 → `i-094ea88d84e7bcfaa` → Actions → Security → Get Windows password → upload da `gs2-key.pem`
 
 ### S3 Trigger
 Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara automaticamente a Lambda `gs2-api`.
@@ -126,7 +130,7 @@ Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara
 |---|---|
 | Enzo | Confirmar e-mail do SNS em `efr4nca03@gmail.com` |
 | Qualquer um | Remover `AdministratorAccess` do `gs2-dev` no IAM console após validar tudo |
-| Enzo | SSH na EC2, instalar Python/git, criar `src/scripts/capture_satellite.py` e configurar cron |
+| Lucas | Conectar via RDP na EC2 Windows (`3.88.224.106`), instalar Python/Chrome, configurar script de captura do Windy |
 | Carol | Implementar `POST /cv/detect/fire` com YOLO (`src/app/routers/cv.py`) |
 | Carol | Implementar `POST /ml/predict/agricultural-risk` (`src/app/routers/ml.py`) |
 | Rodrigo | Implementar `POST /iot/readings` e `GET /iot/readings/latest` com boto3/DynamoDB (`src/app/routers/iot.py`) |

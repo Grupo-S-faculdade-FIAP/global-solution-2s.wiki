@@ -23,13 +23,13 @@
 |---|---|
 | Bucket | `satellite-images-gs2` |
 | Acesso público | Bloqueado (todas as 4 flags) |
-| Uso | Imagens de satélite capturadas pela EC2 + artefato de deploy da Lambda (`deploy/lambda_package.zip`) |
+| Uso | Imagens de satélite enviadas manualmente (upload via AWS CLI/Console) + artefato de deploy da Lambda (`deploy/lambda_package.zip`) |
 
 ### DynamoDB
 | Tabela | Partition Key | Sort Key | Uso |
 |---|---|---|---|
 | `iot` | `device_id` (S) | `timestamp` (S) | Leituras de sensor do ESP32 |
-| `alerts` | `alert_type` (S) | `timestamp` (S) | Histórico de alertas de queimada/chuva |
+| `alerts` | `alert_type` (S) | `timestamp` (S) | Histórico de alertas de tempestade/chuva |
 
 Ambas em `PAY_PER_REQUEST` (sem capacidade provisionada).
 
@@ -57,7 +57,7 @@ S3_BUCKET_IMAGES=satellite-images-gs2
 DYNAMODB_TABLE_IOT=iot
 DYNAMODB_TABLE_ALERTS=alerts
 SNS_TOPIC_ARN=arn:aws:sns:us-east-1:544785076353:rain-alerts
-YOLO_MODEL_PATH=/tmp/yolov8_fire.pt
+YOLO_MODEL_PATH=/tmp/yolov8_storm.pt
 ```
 
 ### API Gateway
@@ -74,23 +74,18 @@ curl https://qqnjq8qsmh.execute-api.us-east-1.amazonaws.com/health
 # Esperado: {"status":"ok"}
 ```
 
-### EC2
-| Campo | Valor |
-|---|---|
-| Instance ID | `i-0c405b7fe8dada6ad` |
-| Nome | `gs2-capture` |
-| Tipo | `t3.micro` (free tier) |
-| AMI | `ami-0c8145354c9d77bfe` (Windows_Server-2025-English-Full-Base-2026.05.13, sa-east-1a) |
-| IP público | `18.230.92.214` |
-| Key pair | `gs2-key` |
-| Public DNS | `ec2-18-230-92-214.sa-east-1.compute.amazonaws.com` |
-| Username  | `Administrator` |
-| Password | `z7!E*?4;?ldt6w-AS*lC5YYC(6KeB.2A` |
-| Uso | Cron job que captura imagens de satélite e faz upload para S3 |
-
 
 ### S3 Trigger
 Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara automaticamente a Lambda `gs2-api`.
+
+**Como enviar uma imagem para disparar o pipeline:**
+```bash
+# Salve um screenshot do Windy.com localmente, depois:
+aws s3 cp screenshot.jpg s3://satellite-images-gs2/screenshots/screenshot.jpg \
+  --region us-east-1 \
+  --content-type "image/jpeg"
+```
+O upload dispara a Lambda automaticamente via S3 trigger — não é necessária nenhuma outra ação.
 
 ---
 
@@ -98,9 +93,8 @@ Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara
 
 | Nome | Tipo | Anexada a | Permissões |
 |---|---|---|---|
-| `gs2-policy` | Policy customizada | `gs2-dev`, `gs2-lambda-role`, `gs2-ec2-role` | S3 (PutObject/GetObject/ListBucket), DynamoDB (PutItem/GetItem/Query/Scan em `iot` e `alerts`), SNS (Publish em `rain-alerts`), CloudWatch Logs |
+| `gs2-policy` | Policy customizada | `gs2-dev`, `gs2-lambda-role` | S3 (PutObject/GetObject/ListBucket), DynamoDB (PutItem/GetItem/Query/Scan em `iot` e `alerts`), SNS (Publish em `rain-alerts`), CloudWatch Logs |
 | `gs2-lambda-role` | Role (Lambda) | Lambda `gs2-api` | `gs2-policy` + `AWSLambdaBasicExecutionRole` |
-| `gs2-ec2-role` | Role (EC2) | EC2 `gs2-capture` via `gs2-ec2-profile` | `gs2-policy` |
 
 ---
 
@@ -113,7 +107,6 @@ Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara
 | `src/requirements-lambda.txt` | Deps mínimas para o pacote Lambda base (sem ultralytics/opencv/sklearn) |
 | `src/lambda_package.zip` | Último pacote gerado (20 MB, gitignored) |
 | `src/package/` | Diretório de build da Lambda (gitignored) |
-| `C:\Users\lucas\.ssh\gs2-key.pem` | Chave SSH da EC2 (não commitar) |
 
 ---
 
@@ -123,8 +116,7 @@ Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara
 |---|---|
 | Enzo | Confirmar e-mail do SNS em `efr4nca03@gmail.com` |
 | Qualquer um | Remover `AdministratorAccess` do `gs2-dev` no IAM console após validar tudo |
-| Enzo | SSH na EC2, instalar Python/git, criar `src/scripts/capture_satellite.py` e configurar cron |
-| Carol | Implementar `POST /cv/detect/fire` com YOLO (`src/app/routers/cv.py`) |
+| Carol | Implementar `process_s3_image()` em `src/app/routers/cv.py` com YOLO (download do S3 + inferência + alerta SNS + gravação DynamoDB) |
 | Carol | Implementar `POST /ml/predict/agricultural-risk` (`src/app/routers/ml.py`) |
 | Rodrigo | Implementar `POST /iot/readings` e `GET /iot/readings/latest` com boto3/DynamoDB (`src/app/routers/iot.py`) |
 | Rodrigo | Firmware MicroPython para ESP32 (ou simulação no Wokwi) |
@@ -140,3 +132,4 @@ Configurado: qualquer `.jpg` adicionado ao bucket `satellite-images-gs2` dispara
 | `AWS_REGION` removido das env vars da Lambda | É variável reservada — Lambda injeta automaticamente |
 | S3 precisa de `lambda:InvokeFunction` explícito antes do trigger | Sem essa permissão, `put-bucket-notification-configuration` retorna `InvalidArgument` |
 | `AdministratorAccess` temporário no `gs2-dev` | `gs2-policy` tem apenas permissões de uso (não criação). Para o setup inicial foi necessário elevar temporariamente |
+| EC2 removido do projeto | Custo do EBS inviável para POC. Novo fluxo: upload manual de screenshot para S3 → S3 trigger → Lambda. `gs2-ec2-role` e `gs2-ec2-profile` foram deletados do IAM. |
